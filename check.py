@@ -2,27 +2,42 @@ import requests, json, os, time
 import xml.etree.ElementTree as ET
 
 DEVICES = [
-    # --- S Series ---
+    # --- S Series (Latest + Edge + Plus + FE) ---
     ("SM-S948B", "INS"),   # S26 Ultra India
     ("SM-S948B", "EUX"),   # S26 Ultra Europe
+    ("SM-S947B", "EUX"),   # S26+ Europe
     ("SM-S942B", "EUX"),   # S26 Europe
+    ("SM-S741B", "EUX"),   # S26 FE Europe
+    ("SM-S741B", "INS"),   # S26 FE India
     ("SM-S938B", "INS"),   # S25 Ultra India
     ("SM-S938B", "EUX"),   # S25 Ultra Europe
+    ("SM-S937B", "INS"),   # S25 Edge India
+    ("SM-S937B", "EUX"),   # S25 Edge Europe
+    ("SM-S936B", "EUX"),   # S25+ Europe
     ("SM-S931B", "EUX"),   # S25 Europe
+    ("SM-S731B", "EUX"),   # S25 FE Europe
     ("SM-S928B", "INS"),   # S24 Ultra India
     ("SM-S928B", "EUX"),   # S24 Ultra Europe
+    ("SM-S926B", "EUX"),   # S24+ Europe
     ("SM-S921B", "INS"),   # S24 India
     ("SM-S921B", "EUX"),   # S24 Europe
+    ("SM-S721B", "EUX"),   # S24 FE Europe
+    ("SM-S918B", "EUX"),   # S23 Ultra Europe
+    ("SM-S911B", "EUX"),   # S23 Europe
+    ("SM-S908B", "EUX"),   # S22 Ultra Europe
+    ("SM-S901B", "EUX"),   # S22 Europe
 
     # --- Z Series ---
-    ("SM-F976B", "EUX"),   # Z Fold8 Europe
+    ("SM-F976B", "EUX"),   # Z Fold8 Ultra Europe
     ("SM-F776B", "EUX"),   # Z Flip8 Europe
     ("SM-F966B", "EUX"),   # Z Fold7 Europe
     ("SM-F766B", "EUX"),   # Z Flip7 Europe
     ("SM-F956B", "EUX"),   # Z Fold6 Europe
     ("SM-F741B", "EUX"),   # Z Flip6 Europe
+    ("SM-F946B", "EUX"),   # Z Fold5 Europe
+    ("SM-F731B", "EUX"),   # Z Flip5 Europe
 
-    # --- A Series (Latest) ---
+    # --- A Series (Latest + Pichli Series) ---
     ("SM-A576B", "EUX"),   # A57 5G Europe
     ("SM-A576B", "INS"),   # A57 5G India
     ("SM-A376B", "EUX"),   # A37 5G Europe
@@ -31,8 +46,14 @@ DEVICES = [
     ("SM-A175F", "PAK"),   # A17 4G Pakistan
     ("SM-A185G", "PAK"),   # A18 Pakistan
     ("SM-A085F", "INS"),   # A08 4G India
+    ("SM-A566B", "EUX"),   # A56 Europe
+    ("SM-A366B", "EUX"),   # A36 Europe
+    ("SM-A266B", "EUX"),   # A26 Europe
+    ("SM-A166B", "EUX"),   # A16 5G Europe
+    ("SM-A556B", "EUX"),   # A55 Europe
+    ("SM-A356B", "EUX"),   # A35 Europe
+    ("SM-A546B", "EUX"),   # A54 Europe
 ]
-
 FILE = "versions.json"
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
 WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
