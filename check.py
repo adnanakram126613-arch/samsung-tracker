@@ -53,6 +53,29 @@ DEVICES = [
     ("SM-A556B", "EUX"),   # A55 Europe
     ("SM-A356B", "EUX"),   # A35 Europe
     ("SM-A546B", "EUX"),   # A54 Europe
+    # --- Korea Models (S & Z Series) ---
+    ("SM-S948N", "KOO"),   # S26 Ultra Korea
+    ("SM-S947N", "KOO"),   # S26+ Korea
+    ("SM-S942N", "KOO"),   # S26 Korea
+    ("SM-S938N", "KOO"),   # S25 Ultra Korea
+    ("SM-S937N", "KOO"),   # S25 Edge Korea
+    ("SM-S936N", "KOO"),   # S25+ Korea
+    ("SM-S931N", "KOO"),   # S25 Korea
+    ("SM-S928N", "KOO"),   # S24 Ultra Korea
+    ("SM-S926N", "KOO"),   # S24+ Korea
+    ("SM-S921N", "KOO"),   # S24 Korea
+    ("SM-F976N", "KOO"),   # Z Fold8 Ultra Korea
+    ("SM-F971N", "KOO"),   # Z Fold8 Korea
+    ("SM-F776N", "KOO"),   # Z Flip8 Korea
+    ("SM-F966N", "KOO"),   # Z Fold7 Korea
+    ("SM-F766N", "KOO"),   # Z Flip7 Korea
+    ("SM-F956N", "KOO"),   # Z Fold6 Korea
+    ("SM-F741N", "KOO"),   # Z Flip6 Korea
+    # --- Korea Models (A Series) ---
+    ("SM-A376N", "KOO"),   # A37 5G Korea
+    ("SM-A366N", "KOO"),   # A36 5G Korea
+    ("SM-A356N", "KOO"),   # A35 5G Korea
+    ("SM-A346N", "KOO"),   # A34 5G Korea
 ]
 FILE = "versions.json"
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
