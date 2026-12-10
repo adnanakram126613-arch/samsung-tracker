@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy Firmware &amp; One UI Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Top Navigation / Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-blue-600/20">
+          <i data-lucide="smartphone" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Galaxy Firmware Tracker</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              FOTA Live
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Official Samsung S, Z &amp; A Series One UI &amp; Security Builds</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Import JSON</span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KPI Summary Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Tracked Builds</span>
+          <i data-lucide="layers" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+        </div>
+        <div id="kpiTotal" class="mt-2 text-2xl font-bold tabular-nums">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Active model-region pairs</div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-emerald-700 dark:text-emerald-400">Dec 2026 (ZL)</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">NEW</span>
+        </div>
+        <div id="kpiDec" class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Latest December rollouts</div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Nov 2026 (ZK)</span>
+          <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+        </div>
+        <div id="kpiNov" class="mt-2 text-2xl font-bold tabular-nums">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Previous month builds</div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Showing</span>
+          <i data-lucide="filter" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div id="kpiFiltered" class="mt-2 text-2xl font-bold tabular-nums">0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Matching current filters</div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Search -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Search Galaxy S26, SM-S931B, EUX, or build number..." class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition" />
+          <button id="clearSearchBtn" type="button" aria-label="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Region Dropdown -->
+        <div class="sm:w-52 shrink-0">
+          <select id="regionSelect" aria-label="Filter by region" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 cursor-pointer">
+            <option value="ALL">All Regions (CSC)</option>
+            <option value="EUX">EUX • Europe</option>
+            <option value="INS">INS • India</option>
+            <option value="KOREA">KOO / KTC • Korea</option>
+            <option value="PAK">PAK • Pakistan</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Series & Month Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div id="seriesPills" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-series="ALL" class="series-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">All Series</button>
+          <button type="button" data-series="S" class="series-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Galaxy S</button>
+          <button type="button" data-series="Z" class="series-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Galaxy Z</button>
+          <button type="button" data-series="A" class="series-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Galaxy A</button>
+        </div>
+
+        <div id="monthPills" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-month="ALL" class="month-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">All Months</button>
+          <button type="button" data-month="ZL" class="month-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Dec 2026 (ZL)</button>
+          <button type="button" data-month="ZK" class="month-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Nov 2026 (ZK)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Firmware List / Table -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3.5 px-4">Device &amp; Model</th>
+              <th class="py-3.5 px-4">Region</th>
+              <th class="py-3.5 px-4">Latest Build</th>
+              <th class="py-3.5 px-4">Patch / Type</th>
+              <th class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="desktopTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div id="mobileCardList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-14 px-4 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-semibold">No matching firmware builds</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Try clearing your search or switching series/region filters.</p>
+        <button id="resetFiltersBtn" type="button" class="mt-4 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 cursor-pointer">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-400 pb-6">
+      Click any build row to inspect its decoded version breakdown &amp; official Samsung changelog link.
+    </footer>
+  </main>
+
+  <!-- Build Decoder Modal -->
+  <div id="decoderModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <span id="modalSeriesBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">S Series</span>
+          <h2 id="modalTitle" class="text-base font-bold mt-1">Galaxy S25</h2>
+        </div>
+        <button id="closeDecoderBtn" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+          <code id="modalBuildCode" class="font-mono text-sm sm:text-base font-semibold text-slate-900 dark:text-white break-all">S931BXXSEDZL1</code>
+          <button id="modalCopyBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 transition cursor-pointer">Copy</button>
+        </div>
+
+        <div id="modalBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs"></div>
+
+        <div class="pt-2 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400">Source: Samsung FOTA Server</span>
+          <a id="modalChangelogLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+            <span>Official Changelog</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import versions.json Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold">Import GitHub <code class="font-mono text-sm text-blue-600 dark:text-blue-400">versions.json</code></h2>
+        <button id="closeImportBtn" type="button" aria-label="Close import modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 dark:text-slate-400">Upload your <code class="font-mono">versions.json</code> file from GitHub or paste its JSON content below to preview all tracked devices live.</p>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="jsonFileInput">Upload JSON file</label>
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-950 dark:file:text-blue-300 cursor-pointer" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5" for="jsonTextInput">Or paste JSON directly</label>
+          <textarea id="jsonTextInput" rows="5" placeholder='{"SM-S948B_INS": "S948BXXS6BZK1", ...}' class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/40"></textarea>
+        </div>
+        <p id="importError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="resetSampleBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Reset Default</button>
+          <button id="applyJsonBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Load Builds</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toastText">Copied to clipboard</span>
+  </div>
+
+  <script>
+    const DEVICE_NAMES = {
+      'SM-S948B': 'Galaxy S26 Ultra', 'SM-S948N': 'Galaxy S26 Ultra (Korea)',
+      'SM-S947B': 'Galaxy S26+', 'SM-S947N': 'Galaxy S26+ (Korea)',
+      'SM-S942B': 'Galaxy S26', 'SM-S942N': 'Galaxy S26 (Korea)',
+      'SM-S741B': 'Galaxy S26 FE',
+      'SM-S938B': 'Galaxy S25 Ultra', 'SM-S938N': 'Galaxy S25 Ultra (Korea)',
+      'SM-S937B': 'Galaxy S25 Edge', 'SM-S937N': 'Galaxy S25 Edge (Korea)',
+      'SM-S936B': 'Galaxy S25+', 'SM-S936N': 'Galaxy S25+ (Korea)',
+      'SM-S931B': 'Galaxy S25', 'SM-S931N': 'Galaxy S25 (Korea)',
+      'SM-S731B': 'Galaxy S25 FE',
+      'SM-S928B': 'Galaxy S24 Ultra', 'SM-S928N': 'Galaxy S24 Ultra (Korea)',
+      'SM-S926B': 'Galaxy S24+', 'SM-S926N': 'Galaxy S24+ (Korea)',
+      'SM-S921B': 'Galaxy S24', 'SM-S921N': 'Galaxy S24 (Korea)',
+      'SM-S721B': 'Galaxy S24 FE',
+      'SM-S918B': 'Galaxy S23 Ultra', 'SM-S911B': 'Galaxy S23',
+      'SM-S908B': 'Galaxy S22 Ultra', 'SM-S901B': 'Galaxy S22',
+      'SM-F976B': 'Galaxy Z Fold8 Ultra', 'SM-F976N': 'Galaxy Z Fold8 Ultra (Korea)',
+      'SM-F971B': 'Galaxy Z Fold8', 'SM-F971N': 'Galaxy Z Fold8 (Korea)',
+      'SM-F776B': 'Galaxy Z Flip8', 'SM-F776N': 'Galaxy Z Flip8 (Korea)',
+      'SM-F966B': 'Galaxy Z Fold7', 'SM-F966N': 'Galaxy Z Fold7 (Korea)',
+      'SM-F766B': 'Galaxy Z Flip7', 'SM-F766N': 'Galaxy Z Flip7 (Korea)',
+      'SM-F956B': 'Galaxy Z Fold6', 'SM-F956N': 'Galaxy Z Fold6 (Korea)',
+      'SM-F741B': 'Galaxy Z Flip6', 'SM-F741N': 'Galaxy Z Flip6 (Korea)',
+      'SM-F946B': 'Galaxy Z Fold5', 'SM-F731B': 'Galaxy Z Flip5',
+      'SM-A576B': 'Galaxy A57 5G', 'SM-A376B': 'Galaxy A37 5G', 'SM-A376N': 'Galaxy A37 5G (Korea)',
+      'SM-A276B': 'Galaxy A27 5G', 'SM-A176B': 'Galaxy A17 5G', 'SM-A175F': 'Galaxy A17 4G',
+      'SM-A185G': 'Galaxy A18', 'SM-A085F': 'Galaxy A08 4G',
+      'SM-A566B': 'Galaxy A56 5G', 'SM-A366B': 'Galaxy A36 5G', 'SM-A366N': 'Galaxy A36 5G (Korea)',
+      'SM-A266B': 'Galaxy A26 5G', 'SM-A166B': 'Galaxy A16 5G',
+      'SM-A556B': 'Galaxy A55 5G', 'SM-A356B': 'Galaxy A35 5G', 'SM-A356N': 'Galaxy A35 5G (Korea)',
+      'SM-A546B': 'Galaxy A54 5G', 'SM-A346N': 'Galaxy A34 5G (Korea)',
+    };
+
+    const CSC_LABELS = {
+      'EUX': 'Europe',
+      'INS': 'India',
+      'KOO': 'Korea (Unlocked)',
+      'KTC': 'Korea (KT)',
+      'SKC': 'Korea (SKT)',
+      'LUC': 'Korea (LG U+)',
+      'PAK': 'Pakistan',
+    };
+
+    const INITIAL_VERSIONS = {
+      "SM-S931B_EUX": "S931BXXSEDZL1",
+      "SM-S928N_KTC": "S928NKSS6EZL2",
+      "SM-S948B_INS": "S948BXXS6BZK1",
+      "SM-S948B_EUX": "S948BXXS6BZK1",
+      "SM-S942B_EUX": "S942BXXS6BZK1",
+      "SM-S938B_INS": "S938BXXSEDZK4",
+      "SM-S938B_EUX": "S938BXXSEDZK4",
+      "SM-S928B_INS": "S928BXXS6EZK1",
+      "SM-S928B_EUX": "S928BXXS6EZK1",
+      "SM-S921B_INS": "S921BXXSJEZK1",
+      "SM-S921B_EUX": "S921BXXSJEZK1",
+      "SM-S721B_EUX": "S721BXXSGEZK1",
+      "SM-F976B_EUX": "F976BXXS4AZK5",
+      "SM-F776B_EUX": "F776BXXS3AZK5",
+      "SM-F966B_EUX": "F966BXXSECZK2",
+      "SM-F766B_EUX": "F766BXXSECZK1",
+      "SM-F956B_EUX": "F956BXXS4EZK4",
+      "SM-F741B_EUX": "F741BXXS4EZK4",
+      "SM-A576B_EUX": "A576BXXS7BZK1",
+      "SM-A366B_EUX": "A366BXXSDDZK4"
+    };
+
+    const MONTH_NAMES = {
+      'A': 'Jan', 'B': 'Feb', 'C': 'Mar', 'D': 'Apr',
+      'E': 'May', 'F': 'Jun', 'G': 'Jul', 'H': 'Aug',
+      'I': 'Sep', 'J': 'Oct', 'K': 'Nov', 'L': 'Dec'
+    };
+
+    const YEAR_NAMES = {
+      'W': '2023', 'X': '2024', 'Y': '2025', 'Z': '2026', 'A': '2027'
+    };
+
+    let state = {
+      versions: { ...INITIAL_VERSIONS },
+      search: '',
+      series: 'ALL',
+      region: 'ALL',
+      month: 'ALL',
+      toastTimer: null,
+    };
+
+    function getSeries(model) {
+      if (model.startsWith('SM-S')) return 'S';
+      if (model.startsWith('SM-F')) return 'Z';
+      if (model.startsWith('SM-A')) return 'A';
+      return 'Other';
+    }
+
+    function decodeBuild(build) {
+      const clean = String(build || '').split('/')[0].trim();
+      const tail = clean.slice(-6);
+      const typeChar = tail[0] || 'S';
+      const bootChar = tail[1] || '-';
+      const osChar = tail[2] || '-';
+      const yearChar = tail[3] || '-';
+      const monthChar = tail[4] || '-';
+      const revChar = tail[5] || '-';
+      const monthName = MONTH_NAMES[monthChar] || monthChar;
+      const yearName = YEAR_NAMES[yearChar] || yearChar;
+      return {
+        clean,
+        type: typeChar === 'U' ? 'Feature / One UI' : 'Security Patch',
+        typeChar,
+        bootChar,
+        osChar,
+        yearChar,
+        yearName,
+        monthChar,
+        monthName,
+        revChar,
+        ymCode: yearChar + monthChar,
+        dateLabel: `${monthName} ${yearName}`,
+        isDec2026: yearChar === 'Z' && monthChar === 'L',
+      };
+    }
+
+    function parseEntries() {
+      return Object.entries(state.versions).map(([key, build]) => {
+        const [model, csc = 'EUX'] = key.split('_');
+        const series = getSeries(model);
+        const name = DEVICE_NAMES[model] || model;
+        const regionLabel = CSC_LABELS[csc] || csc;
+        const decoded = decodeBuild(build);
+        return { key, model, csc, series, name, regionLabel, build: decoded.clean, decoded };
+      }).sort((a, b) => {
+        if (a.decoded.isDec2026 !== b.decoded.isDec2026) return a.decoded.isDec2026 ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function getFiltered(entries) {
+      const q = state.search.trim().toLowerCase();
+      return entries.filter((item) => {
+        if (state.series !== 'ALL' && item.series !== state.series) return false;
+        if (state.region === 'KOREA') {
+          if (!['KOO', 'KTC', 'SKC', 'LUC'].includes(item.csc)) return false;
+        } else if (state.region !== 'ALL' && item.csc !== state.region) {
+          return false;
+        }
+        if (state.month !== 'ALL' && item.decoded.ymCode !== state.month) return false;
+        if (q) {
+          const hay = `${item.name} ${item.model} ${item.csc} ${item.regionLabel} ${item.build}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.remove('hidden');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`Copied ${text}`)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${text}`);
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openDecoder(item) {
+      document.getElementById('modalSeriesBadge').textContent = `Galaxy ${item.series} Series • ${item.model}`;
+      document.getElementById('modalTitle').textContent = `${item.name} (${item.csc})`;
+      document.getElementById('modalBuildCode').textContent = item.build;
+      document.getElementById('modalChangelogLink').href = `https://doc.samsungmobile.com/${item.model}/${item.csc}/doc.html`;
+
+      const d = item.decoded;
+      const cells = [
+        { label: 'Update Type', value: `${d.typeChar} (${d.type})` },
+        { label: 'Bootloader', value: `Bit ${d.bootChar}` },
+        { label: 'One UI / OS Level', value: `Level ${d.osChar}` },
+        { label: 'Build Year', value: `${d.yearChar} (${d.yearName})` },
+        { label: 'Build Month', value: `${d.monthChar} (${d.monthName})` },
+        { label: 'Build Revision', value: `#${d.revChar}` },
+      ];
+      document.getElementById('modalBreakdownGrid').innerHTML = cells.map((c) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">${c.label}</div>
+          <div class="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">${c.value}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('decoderModal').classList.remove('hidden');
+    }
+
+    function updatePillStyles() {
+      document.querySelectorAll('.series-pill').forEach((btn) => {
+        const active = btn.dataset.series === state.series;
+        btn.className = `series-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+        }`;
+      });
+      document.querySelectorAll('.month-pill').forEach((btn) => {
+        const active = btn.dataset.month === state.month;
+        btn.className = `month-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+        }`;
+      });
+    }
+
+    function render() {
+      updatePillStyles();
+      const all = parseEntries();
+      const filtered = getFiltered(all);
+
+      document.getElementById('kpiTotal').textContent = all.length;
+      document.getElementById('kpiDec').textContent = all.filter((i) => i.decoded.ymCode === 'ZL').length;
+      document.getElementById('kpiNov').textContent = all.filter((i) => i.decoded.ymCode === 'ZK').length;
+      document.getElementById('kpiFiltered').textContent = filtered.length;
+
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (state.search.trim()) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      const tbody = document.getElementById('desktopTableBody');
+      const mobile = document.getElementById('mobileCardList');
+      const empty = document.getElementById('emptyState');
+
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        mobile.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((item) => {
+        const monthBadge = item.decoded.isDec2026
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800">NEW • ${item.decoded.dateLabel}</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${item.decoded.dateLabel}</span>`;
+
+        return `
+          <tr data-key="${item.key}" class="row-item hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition cursor-pointer">
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900 dark:text-slate-100">${item.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">${item.model}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">${item.csc}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 ml-1.5">${item.regionLabel}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <code class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">${item.build}</code>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex flex-col items-start gap-1">
+                ${monthBadge}
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">${item.decoded.type}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-copy="${item.build}" class="copy-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">Copy</button>
+                <a href="https://doc.samsungmobile.com/${item.model}/${item.csc}/doc.html" target="_blank" rel="noopener noreferrer" class="changelog-link p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Official Changelog">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobile.innerHTML = filtered.map((item) => {
+        const monthBadge = item.decoded.isDec2026
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">NEW • ${item.decoded.dateLabel}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${item.decoded.dateLabel}</span>`;
+
+        return `
+          <div data-key="${item.key}" class="row-item p-4 space-y-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-semibold text-sm">${item.name}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">${item.model} • ${item.csc} (${item.regionLabel})</div>
+              </div>
+              ${monthBadge}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <code class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">${item.build}</code>
+              <button type="button" data-copy="${item.build}" class="copy-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 cursor-pointer">Copy</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.classList.remove('dark');
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        render();
+
+      (async function autoLoadVersions() {
+        try {
+          const res = await fetch('./versions.json?t=' + Date.now());
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length > 0) {
+            state.versions = data;
+            render();
+          }
+        } catch (e) {}
+      })();
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        state.search = '';
+        document.getElementById('searchInput').value = '';
+        render();
+      });
+
+      document.getElementById('regionSelect').addEventListener('change', (e) => {
+        state.region = e.target.value;
+        render();
+      });
+
+      document.getElementById('seriesPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.series-pill');
+        if (!btn) return;
+        state.series = btn.dataset.series;
+        render();
+      });
+
+      document.getElementById('monthPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.month-pill');
+        if (!btn) return;
+        state.month = btn.dataset.month;
+        render();
+      });
+
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        state.search = '';
+        state.series = 'ALL';
+        state.region = 'ALL';
+        state.month = 'ALL';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('regionSelect').value = 'ALL';
+        render();
+      });
+
+      function handleRowContainerClick(e) {
+        const copyBtn = e.target.closest('.copy-btn');
+        if (copyBtn) {
+          e.stopPropagation();
+          copyText(copyBtn.dataset.copy);
+          return;
+        }
+        if (e.target.closest('.changelog-link')) {
+          e.stopPropagation();
+          return;
+        }
+        const row = e.target.closest('.row-item');
+        if (row) {
+          const entry = parseEntries().find((x) => x.key === row.dataset.key);
+          if (entry) openDecoder(entry);
+        }
+      }
+
+      document.getElementById('desktopTableBody').addEventListener('click', handleRowContainerClick);
+      document.getElementById('mobileCardList').addEventListener('click', handleRowContainerClick);
+
+      document.getElementById('closeDecoderBtn').addEventListener('click', () => {
+        document.getElementById('decoderModal').classList.add('hidden');
+      });
+
+      document.getElementById('decoderModal').addEventListener('click', (e) => {
+        if (e.target.id === 'decoderModal') document.getElementById('decoderModal').classList.add('hidden');
+      });
+
+      document.getElementById('modalCopyBtn').addEventListener('click', () => {
+        copyText(document.getElementById('modalBuildCode').textContent);
+      });
+
+      document.getElementById('openImportBtn').addEventListener('click', () => {
+        document.getElementById('importError').classList.add('hidden');
+        document.getElementById('importModal').classList.remove('hidden');
+      });
+
+      document.getElementById('closeImportBtn').addEventListener('click', () => {
+        document.getElementById('importModal').classList.add('hidden');
+      });
+
+      document.getElementById('importModal').addEventListener('click', (e) => {
+        if (e.target.id === 'importModal') document.getElementById('importModal').classList.add('hidden');
+      });
+
+      document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('jsonTextInput').value = reader.result;
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('applyJsonBtn').addEventListener('click', () => {
+        const raw = document.getElementById('jsonTextInput').value.trim();
+        const err = document.getElementById('importError');
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('JSON must be an object like {"SM-S931B_EUX": "S931BXXSEDZL1"}');
+          }
+          state.versions = parsed;
+          err.classList.add('hidden');
+          document.getElementById('importModal').classList.add('hidden');
+          render();
+          showToast(`Loaded ${Object.keys(parsed).length} builds`);
+        } catch (ex) {
+          err.textContent = ex.message || 'Invalid JSON format';
+          err.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('resetSampleBtn').addEventListener('click', () => {
+        state.versions = { ...INITIAL_VERSIONS };
+        document.getElementById('jsonTextInput').value = '';
+        document.getElementById('importError').classList.add('hidden');
+        document.getElementById('importModal').classList.add('hidden');
+        render();
+        showToast('Restored default builds');
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
