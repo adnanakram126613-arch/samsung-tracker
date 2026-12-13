@@ -42,107 +42,175 @@ DEVICES = [
     ("SM-A346N", "KOO"),   # A34 5G Korea
 ]
 
-FILE = "test_versions.json"
+import os
+import json
+import hashlib
+import datetime
+import requests
+import xml.etree.ElementTree as ET
+
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
-WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
-CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
+CACHE_FILE = "test_cache.json"
 
-def send_discord(msg):
-    if WEBHOOK:
-        try:
-            requests.post(WEBHOOK, json={"content": msg}, timeout=10)
-        except Exception as e:
-            print("Discord error:", e)
+YEAR_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+MONTH_CHARS = "ABCDEFGHIJKL"  # A=Jan ... L=Dec
+MINOR_CHARS = "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+ALPHANUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
-def get_official_full(model, csc):
-    url = f"https://fota-cloud-dn.ospserver.net/firmware/{csc}/{model}/version.xml"
-    r = requests.get(url, headers=HEADERS, timeout=15)
-    r.raise_for_status()
-    root = ET.fromstring(r.text)
-    node = root.find("./firmware/version/latest")
-    return node.text.strip() if node is not None and node.text else None
 
-def get_test_builds(model, csc):
-    url = f"https://fota-cloud-dn.ospserver.net/firmware/{csc}/{model}/version.test.xml"
-    r = requests.get(url, headers=HEADERS, timeout=15)
-    r.raise_for_status()
-    root = ET.fromstring(r.text)
-    nodes = root.findall("./firmware/version/upgrade/value")
-    return [n.text.strip() for n in nodes if n.text and n.text.strip()]
+def next_chars(ch, steps=2):
+    res = [ch]
+    if ch in ALPHANUM:
+        idx = ALPHANUM.index(ch)
+        for s in range(1, steps + 1):
+            if idx + s < len(ALPHANUM):
+                res.append(ALPHANUM[idx + s])
+    return res
 
-def next_char(c):
-    i = CHARS.find(c)
-    return CHARS[i + 1] if 0 <= i < len(CHARS) - 1 else c
 
-def get_ym_pairs():
+def get_year_month_candidates():
     today = datetime.date.today()
-    pairs = []
-    for offset in (-1, 0, 1):
+    candidates = []
+    for offset in (-1, 0, 1, 2, 3):
         m = today.month - 1 + offset
         y = today.year + m // 12
-        m = (m % 12) + 1
-        pairs.append((chr(65 + (y - 2001) % 26), chr(64 + m)))
-    return pairs
+        m = m % 12 + 1
+        y_idx = (y - 2024 + YEAR_CHARS.index("X")) % len(YEAR_CHARS)
+        candidates.append((YEAR_CHARS[y_idx], MONTH_CHARS[m - 1]))
+    return list(dict.fromkeys(candidates))
 
-def decode_hash(target_hash, official_full):
-    parts = official_full.split("/")
-    if len(parts) < 2 or len(parts[0]) < 7 or len(parts[1]) < 6:
-        return None
-    pda, csc_fw = parts[0], parts[1]
-    modem = parts[2] if len(parts) > 2 and parts[2] else pda
-    pda_pre, csc_pre = pda[:-6], csc_fw[:-5]
-    cur_boot, cur_os = pda[-5], pda[-4]
-    ym_pairs = get_ym_pairs()
 
-    for su in ("S", "U"):
-        for boot in (cur_boot, next_char(cur_boot)):
-            for os_c in (cur_os, next_char(cur_os), "Z"):
-                for yr, mo in ym_pairs:
-                    for b in CHARS[1:]:
-                        tail = f"{boot}{os_c}{yr}{mo}{b}"
-                        cpda = f"{pda_pre}{su}{tail}"
-                        ccsc = f"{csc_pre}{tail}"
-                        for s in (f"{cpda}/{ccsc}/{modem}", f"{cpda}/{ccsc}/{cpda}", cpda):
-                            if hashlib.md5(s.encode()).hexdigest() == target_hash:
-                                return cpda
+def get_live_build(model, csc):
+    url = f"https://fota-cloud-dn.ospserver.net/firmware/{csc}/{model}/version.xml"
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code != 200:
+            return None
+        root = ET.fromstring(r.text)
+        el = root.find("./firmware/version/latest")
+        if el is not None and el.text:
+            return el.text.strip()
+    except Exception:
+        pass
     return None
 
-old = json.load(open(FILE)) if os.path.exists(FILE) else {}
-new = dict(old)
 
-for model, csc in DEVICES:
-    key = f"{model}_{csc}"
+def get_test_hashes(model, csc):
+    url = f"https://fota-cloud-dn.ospserver.net/firmware/{csc}/{model}/version.test.xml"
     try:
-        hashes = get_test_builds(model, csc)
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code != 200:
+            return []
+        root = ET.fromstring(r.text)
+        return [el.text.strip() for el in root.findall("./firmware/version/upgrade/value") if el.text]
+    except Exception:
+        pass
+    return []
+
+
+def decode_hashes(model, csc, target_hashes):
+    if not target_hashes:
+        return {}
+    live = get_live_build(model, csc)
+    if not live or "/" not in live:
+        return {}
+
+    parts = live.split("/")
+    if len(parts) < 3 or len(parts[0]) < 8:
+        return {}
+
+    cur_pda, cur_csc, cur_modem = parts[0], parts[1], parts[2]
+    prefix = cur_pda[:-6]
+    cur_bl = cur_pda[-5]
+    cur_ui = cur_pda[-4]
+
+    target_set = set(target_hashes)
+    found = {}
+
+    bl_list = next_chars(cur_bl, 2)
+    ui_list = next_chars(cur_ui, 2)
+    ym_list = get_year_month_candidates()
+
+    for t in ("S", "U"):
+        for bl in bl_list:
+            for ui in ui_list:
+                for yr, mo in ym_list:
+                    for mn in MINOR_CHARS:
+                        cand_pda = f"{prefix}{t}{bl}{ui}{yr}{mo}{mn}"
+                        tail = cand_pda[-4:]
+                        combos = [
+                            f"{cand_pda}/{cur_csc}/{cur_modem}",
+                            f"{cand_pda}/{cand_pda}/{cand_pda}",
+                            cand_pda,
+                        ]
+                        if len(cur_csc) >= 4 and len(cur_modem) >= 4:
+                            combos.append(f"{cand_pda}/{cur_csc[:-4]}{tail}/{cur_modem[:-4]}{tail}")
+
+                        for combo in combos:
+                            h = hashlib.md5(combo.encode("utf-8")).hexdigest()
+                            if h in target_set and h not in found:
+                                found[h] = cand_pda
+                                if len(found) == len(target_set):
+                                    return found
+    return found
+
+
+def send_discord(msg):
+    if not DISCORD_WEBHOOK:
+        print(msg)
+        return
+    try:
+        requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
     except Exception as e:
-        print(key, "error:", e)
-        time.sleep(0.4)
-        continue
-    if not hashes:
-        print(key, "no test data")
-        time.sleep(0.4)
-        continue
-    if key not in old:
-        print(f"{key}: pehli baar check, {len(hashes)} test builds mile")
+        print("Discord error:", e)
+
+
+def main():
+    if os.path.exists(CACHE_FILE):
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            cache = json.load(f)
     else:
-        added = [h for h in hashes if h not in old[key]]
-        if added:
-            decoded = []
-            try:
-                off = get_official_full(model, csc)
-                if off:
-                    for h in added[:3]:
-                        res = decode_hash(h, off)
-                        if res:
-                            decoded.append(res)
-            except Exception:
-                pass
-            detail = f"\nBuild: `{', '.join(decoded)}`" if decoded else "\n(Build number decode nahi ho saka — encrypted)"
-            msg = f"🧪 **NAYA TEST BUILD!** `{key}`\n{len(added)} naya test/beta build spot hua! (Total: {len(hashes)}){detail}"
-            print(msg)
+        cache = {}
+
+    updated = False
+
+    for model, csc in DEVICES:
+        key = f"{model}_{csc}"
+        hashes = get_test_hashes(model, csc)
+        if not hashes:
+            continue
+
+        old_hashes = set(cache.get(key, []))
+        new_hashes = [h for h in hashes if h not in old_hashes]
+
+        if key in cache and new_hashes:
+            decoded = decode_hashes(model, csc, new_hashes)
+            lines = []
+            for h in new_hashes:
+                if h in decoded:
+                    lines.append(f"• `{decoded[h]}`")
+                else:
+                    lines.append("• *(Build number decode nahi ho saka — encrypted)*")
+
+            msg = (
+                f"**NAYA TEST BUILD! {key}**\n"
+                f"{len(new_hashes)} naya test/beta build spot hua! (Total: {len(hashes)})\n"
+                + "\n".join(lines)
+            )
             send_discord(msg)
-        else:
-            print(f"{key}: koi naya test build nahi ({len(hashes)})")
+
+        if set(hashes) != old_hashes:
+            cache[key] = hashes
+            updated = True
+
+    if updated:
+        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(cache, f, indent=2)
+
+
+if __name__ == "__main__":
+    main()
     new[key] = hashes
     time.sleep(0.4)
 
