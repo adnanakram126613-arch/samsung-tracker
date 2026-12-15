@@ -51,7 +51,7 @@ import xml.etree.ElementTree as ET
 
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
-CACHE_FILE = "test_cache.json"
+CACHE_FILE = "test_versions.json" if os.path.exists("test_versions.json") else "test_cache.json"
 
 YEAR_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 MONTH_CHARS = "ABCDEFGHIJKL"  # A=Jan ... L=Dec
@@ -129,7 +129,7 @@ def decode_hashes(model, csc, target_hashes):
     found = {}
 
     bl_list = next_chars(cur_bl, 2)
-    ui_list = next_chars(cur_ui, 2)
+    ui_list = list(dict.fromkeys(next_chars(cur_ui, 2) + ["Z"]))
     ym_list = get_year_month_candidates()
 
     for t in ("S", "U"):
@@ -211,7 +211,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    new[key] = hashes
-    time.sleep(0.4)
-
-json.dump(new, open(FILE, "w"), indent=2)
