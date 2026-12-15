@@ -29,6 +29,11 @@ jobs:
         env:
           DISCORD_WEBHOOK_IOS: ${{ secrets.DISCORD_WEBHOOK_IOS }}
         run: python check_ios.py
+      - name: Run One UI check
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_ONEUI: ${{ secrets.DISCORD_WEBHOOK_ONEUI }}
+        run: python check_oneui.py
       - name: Save updated versions
         run: |
           git config user.name "github-actions"
