@@ -1,4 +1,8 @@
-import requests, json, os, time, hashlib, datetime
+import os
+import json
+import hashlib
+import datetime
+import requests
 import xml.etree.ElementTree as ET
 
 DEVICES = [
@@ -17,7 +21,7 @@ DEVICES = [
     ("SM-A185G", "PAK"), ("SM-A085F", "INS"),
     ("SM-A566B", "EUX"), ("SM-A366B", "EUX"), ("SM-A266B", "EUX"),
     ("SM-A166B", "EUX"), ("SM-A556B", "EUX"), ("SM-A356B", "EUX"), ("SM-A546B", "EUX"),
-# --- Korea Models (S & Z Series) ---
+    # --- Korea Models (S & Z Series) ---
     ("SM-S948N", "KOO"),   # S26 Ultra Korea
     ("SM-S947N", "KOO"),   # S26+ Korea
     ("SM-S942N", "KOO"),   # S26 Korea
@@ -41,13 +45,6 @@ DEVICES = [
     ("SM-A356N", "KOO"),   # A35 5G Korea
     ("SM-A346N", "KOO"),   # A34 5G Korea
 ]
-
-import os
-import json
-import hashlib
-import datetime
-import requests
-import xml.etree.ElementTree as ET
 
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
@@ -138,14 +135,22 @@ def decode_hashes(model, csc, target_hashes):
                 for yr, mo in ym_list:
                     for mn in MINOR_CHARS:
                         cand_pda = f"{prefix}{t}{bl}{ui}{yr}{mo}{mn}"
-                        tail = cand_pda[-4:]
+                        tail4 = f"{ui}{yr}{mo}{mn}"
+                        tail5 = f"{bl}{ui}{yr}{mo}{mn}"
+                        tail5_cur_ui = f"{bl}{cur_ui}{yr}{mo}{mn}"
+
                         combos = [
                             f"{cand_pda}/{cur_csc}/{cur_modem}",
                             f"{cand_pda}/{cand_pda}/{cand_pda}",
                             cand_pda,
                         ]
-                        if len(cur_csc) >= 4 and len(cur_modem) >= 4:
-                            combos.append(f"{cand_pda}/{cur_csc[:-4]}{tail}/{cur_modem[:-4]}{tail}")
+                        if len(cur_csc) >= 5 and len(cur_modem) >= 5:
+                            combos.extend([
+                                f"{cand_pda}/{cur_csc[:-5]}{tail5}/{cur_modem}",
+                                f"{cand_pda}/{cur_csc[:-5]}{tail5}/{cand_pda}",
+                                f"{cand_pda}/{cur_csc[:-5]}{tail5}/{cur_modem[:-5]}{tail5_cur_ui}",
+                                f"{cand_pda}/{cur_csc[:-4]}{tail4}/{cur_modem[:-4]}{tail4}",
+                            ])
 
                         for combo in combos:
                             h = hashlib.md5(combo.encode("utf-8")).hexdigest()
