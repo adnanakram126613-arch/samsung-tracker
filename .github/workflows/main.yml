@@ -25,6 +25,10 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: python check_test.py
+        - name: Run iOS check
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python check_ios.py
       - name: Save updated versions
         run: |
           git config user.name "github-actions"
