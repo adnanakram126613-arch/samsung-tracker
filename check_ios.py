@@ -4,18 +4,16 @@ import requests
 import xml.etree.ElementTree as ET
 
 RSS_URL = "https://developer.apple.com/news/releases/rss/releases.rss"
-DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK_IOS", "")
 CACHE_FILE = "ios_cache.json"
 
 
 def send_discord(msg):
     if not DISCORD_WEBHOOK:
-        print(msg)
+        print("ERROR: DISCORD_WEBHOOK_IOS khali hai!")
         return
-    try:
-        requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
-    except Exception as e:
-        print("Discord error:", e)
+    r = requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
+    print("Discord status:", r.status_code)
 
 
 def fetch_ios_releases():
@@ -27,22 +25,27 @@ def fetch_ios_releases():
         title = (item.findtext("title") or "").strip()
         link = (item.findtext("link") or "").strip()
         guid = (item.findtext("guid") or link or title).strip()
-        if title.lower().startswith("ios "):
+        if "ios" in title.lower() and "ipados" not in title.lower():
             items.append({"id": guid, "title": title, "link": link})
     return items
 
 
 def main():
+    print("Webhook loaded:", bool(DISCORD_WEBHOOK))
     first_run = not os.path.exists(CACHE_FILE)
+    seen = []
     if not first_run:
-        with open(CACHE_FILE, "r", encoding="utf-8") as f:
-            seen = json.load(f)
-    else:
-        seen = []
+        try:
+            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+                seen = json.load(f)
+        except Exception:
+            first_run = True
 
     seen_set = set(seen)
     releases = fetch_ios_releases()
+    print("Total iOS items in RSS:", len(releases))
     new_items = [x for x in releases if x["id"] not in seen_set]
+    print("New items found:", len(new_items))
 
     if not first_run and new_items:
         for item in reversed(new_items):
