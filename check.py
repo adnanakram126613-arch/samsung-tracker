@@ -2,80 +2,50 @@ import requests, json, os, time
 import xml.etree.ElementTree as ET
 
 DEVICES = [
-    # --- S Series (Latest + Edge + Plus + FE) ---
-    ("SM-S948B", "INS"),   # S26 Ultra India
-    ("SM-S948B", "EUX"),   # S26 Ultra Europe
-    ("SM-S947B", "EUX"),   # S26+ Europe
-    ("SM-S942B", "EUX"),   # S26 Europe
-    ("SM-S741B", "EUX"),   # S26 FE Europe
-    ("SM-S741B", "INS"),   # S26 FE India
-    ("SM-S938B", "INS"),   # S25 Ultra India
-    ("SM-S938B", "EUX"),   # S25 Ultra Europe
-    ("SM-S937B", "INS"),   # S25 Edge India
-    ("SM-S937B", "EUX"),   # S25 Edge Europe
-    ("SM-S936B", "EUX"),   # S25+ Europe
-    ("SM-S931B", "EUX"),   # S25 Europe
-    ("SM-S731B", "EUX"),   # S25 FE Europe
-    ("SM-S928B", "INS"),   # S24 Ultra India
-    ("SM-S928B", "EUX"),   # S24 Ultra Europe
-    ("SM-S926B", "EUX"),   # S24+ Europe
-    ("SM-S921B", "INS"),   # S24 India
-    ("SM-S921B", "EUX"),   # S24 Europe
-    ("SM-S721B", "EUX"),   # S24 FE Europe
-    ("SM-S918B", "EUX"),   # S23 Ultra Europe
-    ("SM-S911B", "EUX"),   # S23 Europe
-    ("SM-S908B", "EUX"),   # S22 Ultra Europe
-    ("SM-S901B", "EUX"),   # S22 Europe
+    # --- Galaxy S26 Series (Global + US + Major Markets) ---
+    ("SM-S948B", "EUX"), ("SM-S948B", "INS"), ("SM-S948B", "BTE"),
+    ("SM-S948B", "XSA"), ("SM-S948B", "XSP"), ("SM-S948B", "XSG"),
+    ("SM-S948B", "KSA"), ("SM-S948B", "TUR"),
+    ("SM-S948U1", "XAA"),  # S26 Ultra US Unlocked
+    ("SM-S947B", "EUX"), ("SM-S947B", "INS"),
+    ("SM-S942B", "EUX"), ("SM-S942B", "INS"),
+    ("SM-S741B", "EUX"), ("SM-S741B", "INS"),
 
-    # --- Z Series ---
-    ("SM-F976B", "EUX"),   # Z Fold8 Ultra Europe
-    ("SM-F776B", "EUX"),   # Z Flip8 Europe
-    ("SM-F966B", "EUX"),   # Z Fold7 Europe
-    ("SM-F766B", "EUX"),   # Z Flip7 Europe
-    ("SM-F956B", "EUX"),   # Z Fold6 Europe
-    ("SM-F741B", "EUX"),   # Z Flip6 Europe
-    ("SM-F946B", "EUX"),   # Z Fold5 Europe
-    ("SM-F731B", "EUX"),   # Z Flip5 Europe
+    # --- Galaxy S25 Series ---
+    ("SM-S938B", "EUX"), ("SM-S938B", "INS"), ("SM-S938B", "XSG"),
+    ("SM-S938U1", "XAA"),  # S25 Ultra US Unlocked
+    ("SM-S937B", "EUX"), ("SM-S937B", "INS"),
+    ("SM-S936B", "EUX"), ("SM-S931B", "EUX"), ("SM-S731B", "EUX"),
 
-    # --- A Series (Latest + Pichli Series) ---
-    ("SM-A576B", "EUX"),   # A57 5G Europe
-    ("SM-A576B", "INS"),   # A57 5G India
-    ("SM-A376B", "EUX"),   # A37 5G Europe
-    ("SM-A276B", "EUX"),   # A27 5G Europe
-    ("SM-A176B", "EUX"),   # A17 5G Europe
-    ("SM-A175F", "PAK"),   # A17 4G Pakistan
-    ("SM-A185G", "PAK"),   # A18 Pakistan
-    ("SM-A085F", "INS"),   # A08 4G India
-    ("SM-A566B", "EUX"),   # A56 Europe
-    ("SM-A366B", "EUX"),   # A36 Europe
-    ("SM-A266B", "EUX"),   # A26 Europe
-    ("SM-A166B", "EUX"),   # A16 5G Europe
-    ("SM-A556B", "EUX"),   # A55 Europe
-    ("SM-A356B", "EUX"),   # A35 Europe
-    ("SM-A546B", "EUX"),   # A54 Europe
-    # --- Korea Models (S & Z Series) ---
-    ("SM-S948N", "KOO"),   # S26 Ultra Korea
-    ("SM-S947N", "KOO"),   # S26+ Korea
-    ("SM-S942N", "KOO"),   # S26 Korea
-    ("SM-S938N", "KOO"),   # S25 Ultra Korea
-    ("SM-S937N", "KOO"),   # S25 Edge Korea
-    ("SM-S936N", "KOO"),   # S25+ Korea
-    ("SM-S931N", "KOO"),   # S25 Korea
-    ("SM-S928N", "KOO"),   # S24 Ultra Korea
-    ("SM-S926N", "KOO"),   # S24+ Korea
-    ("SM-S921N", "KOO"),   # S24 Korea
-    ("SM-F976N", "KOO"),   # Z Fold8 Ultra Korea
-    ("SM-F971N", "KOO"),   # Z Fold8 Korea
-    ("SM-F776N", "KOO"),   # Z Flip8 Korea
-    ("SM-F966N", "KOO"),   # Z Fold7 Korea
-    ("SM-F766N", "KOO"),   # Z Flip7 Korea
-    ("SM-F956N", "KOO"),   # Z Fold6 Korea
-    ("SM-F741N", "KOO"),   # Z Flip6 Korea
-    # --- Korea Models (A Series) ---
-    ("SM-A376N", "KOO"),   # A37 5G Korea
-    ("SM-A366N", "KOO"),   # A36 5G Korea
-    ("SM-A356N", "KOO"),   # A35 5G Korea
-    ("SM-A346N", "KOO"),   # A34 5G Korea
+    # --- Galaxy S24 / S23 / S22 Series ---
+    ("SM-S928B", "EUX"), ("SM-S928B", "INS"),
+    ("SM-S928U1", "XAA"),  # S24 Ultra US Unlocked
+    ("SM-S926B", "EUX"), ("SM-S921B", "EUX"), ("SM-S921B", "INS"),
+    ("SM-S721B", "EUX"),
+    ("SM-S918B", "EUX"), ("SM-S911B", "EUX"),
+    ("SM-S908B", "EUX"), ("SM-S901B", "EUX"),
+
+    # --- Galaxy Z Fold / Flip Series ---
+    ("SM-F976B", "EUX"), ("SM-F776B", "EUX"),
+    ("SM-F966B", "EUX"), ("SM-F766B", "EUX"),
+    ("SM-F956B", "EUX"), ("SM-F741B", "EUX"),
+    ("SM-F946B", "EUX"), ("SM-F731B", "EUX"),
+
+    # --- Galaxy A Series (Including A58) ---
+    ("SM-A586B", "EUX"), ("SM-A586B", "INS"),
+    ("SM-A576B", "EUX"), ("SM-A576B", "INS"),
+    ("SM-A376B", "EUX"), ("SM-A276B", "EUX"), ("SM-A176B", "EUX"),
+    ("SM-A085F", "INS"),
+    ("SM-A566B", "EUX"), ("SM-A366B", "EUX"), ("SM-A266B", "EUX"),
+    ("SM-A166B", "EUX"), ("SM-A556B", "EUX"), ("SM-A356B", "EUX"), ("SM-A546B", "EUX"),
+
+    # --- South Korea (KOO - Often First Rollout) ---
+    ("SM-S948N", "KOO"), ("SM-S947N", "KOO"), ("SM-S942N", "KOO"),
+    ("SM-S938N", "KOO"), ("SM-S937N", "KOO"), ("SM-S936N", "KOO"), ("SM-S931N", "KOO"),
+    ("SM-S928N", "KOO"), ("SM-S926N", "KOO"), ("SM-S921N", "KOO"),
+    ("SM-F976N", "KOO"), ("SM-F971N", "KOO"), ("SM-F776N", "KOO"),
+    ("SM-F966N", "KOO"), ("SM-F766N", "KOO"), ("SM-F956N", "KOO"), ("SM-F741N", "KOO"),
+    ("SM-A376N", "KOO"), ("SM-A366N", "KOO"), ("SM-A356N", "KOO"), ("SM-A346N", "KOO"),
 ]
 FILE = "versions.json"
 HEADERS = {"User-Agent": "Kies2.0_FUS"}
