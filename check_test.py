@@ -6,7 +6,9 @@ import requests
 import xml.etree.ElementTree as ET
 
 DEVICES = [
-    ("SM-S948B", "INS"), ("SM-S948B", "EUX"), ("SM-S947B", "EUX"), ("SM-S942B", "EUX"),
+    ("SM-S948B", "INS"), ("SM-S948B", "EUX"), ("SM-S948B", "PKD"),
+    ("SM-S948B", "XSG"), ("SM-S948B", "BTE"), ("SM-S948B", "KSA"), ("SM-S948B", "TUR"),
+    ("SM-S947B", "EUX"), ("SM-S947B", "INS"), ("SM-S942B", "EUX"), ("SM-S942B", "INS"),
     ("SM-S741B", "EUX"), ("SM-S741B", "INS"),
     ("SM-S938B", "INS"), ("SM-S938B", "EUX"), ("SM-S937B", "INS"), ("SM-S937B", "EUX"),
     ("SM-S936B", "EUX"), ("SM-S931B", "EUX"), ("SM-S731B", "EUX"),
@@ -16,6 +18,7 @@ DEVICES = [
     ("SM-F976B", "EUX"), ("SM-F776B", "EUX"), ("SM-F966B", "EUX"),
     ("SM-F766B", "EUX"), ("SM-F956B", "EUX"), ("SM-F741B", "EUX"),
     ("SM-F946B", "EUX"), ("SM-F731B", "EUX"),
+    ("SM-A586B", "EUX"), ("SM-A586B", "INS"),
     ("SM-A576B", "EUX"), ("SM-A576B", "INS"), ("SM-A376B", "EUX"),
     ("SM-A276B", "EUX"), ("SM-A176B", "EUX"), ("SM-A175F", "PAK"),
     ("SM-A185G", "PAK"), ("SM-A085F", "INS"),
@@ -98,12 +101,12 @@ def get_test_hashes(model, csc):
     try:
         r = requests.get(url, headers=HEADERS, timeout=15)
         if r.status_code != 200:
-            return []
+            return [], r.status_code
         root = ET.fromstring(r.text)
-        return [el.text.strip() for el in root.findall("./firmware/version/upgrade/value") if el.text]
-    except Exception:
-        pass
-    return []
+        hashes = [el.text.strip() for el in root.findall("./firmware/version/upgrade/value") if el.text]
+        return hashes, 200
+    except Exception as e:
+        return [], f"ERR:{e}"
 
 
 def decode_hashes(model, csc, target_hashes):
@@ -163,15 +166,17 @@ def decode_hashes(model, csc, target_hashes):
 
 def send_discord(msg):
     if not DISCORD_WEBHOOK:
-        print(msg)
+        print("DISCORD_WEBHOOK khali hai!")
         return
     try:
-        requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
+        r = requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
+        print("Discord status:", r.status_code)
     except Exception as e:
         print("Discord error:", e)
 
 
 def main():
+    print("Webhook loaded:", bool(DISCORD_WEBHOOK), "| Cache:", CACHE_FILE)
     if os.path.exists(CACHE_FILE):
         with open(CACHE_FILE, "r", encoding="utf-8") as f:
             cache = json.load(f)
@@ -179,10 +184,17 @@ def main():
         cache = {}
 
     updated = False
+    ok_count = 0
+    fail_list = []
+    alerts_sent = 0
 
     for model, csc in DEVICES:
         key = f"{model}_{csc}"
-        hashes = get_test_hashes(model, csc)
+        hashes, status = get_test_hashes(model, csc)
+        if status != 200:
+            fail_list.append(f"{key}({status})")
+            continue
+        ok_count += 1
         if not hashes:
             continue
 
@@ -204,10 +216,15 @@ def main():
                 + "\n".join(lines)
             )
             send_discord(msg)
+            alerts_sent += 1
 
         if set(hashes) != old_hashes:
             cache[key] = hashes
             updated = True
+
+    print(f"Summary -> OK: {ok_count}/{len(DEVICES)} | Alerts sent: {alerts_sent} | Updated: {updated}")
+    if fail_list:
+        print("Non-200 CSCs:", ", ".join(fail_list[:20]))
 
     if updated:
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
